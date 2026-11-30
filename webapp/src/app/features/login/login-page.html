@@ -1,0 +1,61 @@
+<div class="landing">
+  <header class="masthead">
+    <a class="wordmark" routerLink="/login" aria-label="PulseBoard welcome">
+      <span class="wordmark__icon" aria-hidden="true"><span></span></span>
+      PulseBoard
+    </a>
+    <a class="text-link" routerLink="/">
+      Public dashboard <span aria-hidden="true">↗</span>
+    </a>
+  </header>
+
+  <section class="hero" aria-labelledby="welcome-title">
+    <div class="hero__copy">
+      <h1 id="welcome-title">Know when <span>it goes down.</span></h1>
+      <p class="hero__intro">
+        Monitor your websites and APIs. See uptime, response times, and incidents in one live dashboard.
+      </p>
+
+      <div class="hero__actions">
+        <a class="github-link" href="/auth/github">
+          Continue with GitHub <span aria-hidden="true">↗</span>
+        </a>
+        <a class="text-link" routerLink="/">
+          View live dashboard <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      @if (signInUnavailable()) {
+        <p class="sign-in-message" role="status">
+          GitHub sign-in is awaiting setup. The live dashboard is open to everyone.
+        </p>
+      } @else {
+        <p class="access-note">Sign in to create and manage your own checks.</p>
+      }
+    </div>
+
+    <figure class="monitor">
+      <figcaption class="monitor__header">
+        <span class="monitor__label">The pulse of your endpoints</span>
+      </figcaption>
+      <div class="monitor__visual">
+        <img src="/assets/pulse-trace.jpg" alt="" width="1536" height="1024" fetchpriority="high" />
+      </div>
+    </figure>
+  </section>
+
+  <ul class="features" aria-label="PulseBoard features">
+    <li>
+      <h2>Scheduled checks</h2>
+      <p>Set how often PulseBoard checks your endpoints.</p>
+    </li>
+    <li>
+      <h2>Live results</h2>
+      <p>See status and latency as each check finishes.</p>
+    </li>
+    <li>
+      <h2>Incident history</h2>
+      <p>Review when an outage started and when it recovered.</p>
+    </li>
+  </ul>
+</div>

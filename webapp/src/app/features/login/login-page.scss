@@ -1,0 +1,234 @@
+:host {
+  display: block;
+  min-height: 100svh;
+  color: #eff6fc;
+  background:
+    radial-gradient(ellipse at 80% 34%, #102538 0, transparent 46%),
+    #080d15;
+  --landing-muted: #a4b5c8;
+  --landing-rule: #26374a;
+  --landing-accent: #71dfff;
+}
+
+.landing {
+  width: min(100% - clamp(40px, 7vw, 112px), 1256px);
+  margin-inline: auto;
+}
+
+.masthead {
+  min-height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--landing-rule);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: inherit;
+  font-size: 19px;
+  font-weight: 740;
+  letter-spacing: -0.045em;
+}
+
+.wordmark__icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #4ed7f766;
+  border-radius: 10px;
+  background: #133342;
+}
+
+.wordmark__icon span {
+  width: 21px;
+  height: 17px;
+  background: var(--landing-accent);
+  clip-path: polygon(0 55%, 26% 55%, 39% 7%, 56% 76%, 67% 46%, 100% 46%, 100% 58%, 73% 58%, 54% 98%, 39% 36%, 31% 67%, 0 67%);
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: #c5d5e5;
+  font-weight: 650;
+  font-size: 14px;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--landing-accent);
+  outline-offset: 5px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 76px);
+  padding-block: clamp(64px, 10vh, 112px) clamp(60px, 9vh, 100px);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(3rem, 5.6vw, 5.5rem);
+  line-height: 0.99;
+  letter-spacing: -0.075em;
+  font-weight: 750;
+  text-wrap: balance;
+}
+
+h1 span {
+  display: block;
+  color: var(--landing-accent);
+}
+
+.hero__intro {
+  margin: 24px 0 0;
+  max-width: 38ch;
+  color: var(--landing-muted);
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  line-height: 1.6;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 34px;
+}
+
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 18px;
+  min-height: 50px;
+  border-radius: 8px;
+  color: #07141e;
+  background: #8ce6ff;
+  box-shadow: 0 0 24px #52d9ff2b;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.github-link:hover {
+  color: #07141e;
+  background: #b0efff;
+  box-shadow: 0 0 30px #52d9ff52;
+}
+
+.access-note,
+.sign-in-message {
+  margin: 15px 0 0;
+  color: var(--landing-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sign-in-message {
+  color: #f5dcab;
+}
+
+.monitor {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #324b63;
+  border-radius: 16px;
+  background: #0e1825;
+  box-shadow: 0 25px 75px #0008, 0 0 52px #24aef01a;
+}
+
+.monitor__header {
+  padding: 17px 22px;
+}
+
+.monitor__label {
+  color: var(--landing-muted);
+  font: 650 11px/1.4 ui-monospace, "Cascadia Mono", monospace;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.monitor__visual {
+  min-height: 140px;
+  aspect-ratio: 3 / 2;
+  border-block-start: 1px solid #294157;
+  background: #041a29;
+}
+
+.monitor__visual img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 30px 0 44px;
+  border-top: 1px solid var(--landing-rule);
+  list-style: none;
+}
+
+.features li {
+  padding-inline: 22px;
+  border-inline-start: 2px solid #28566a;
+}
+
+.features h2 {
+  margin: 0;
+  color: #e5f2fb;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.features p {
+  margin: 5px 0 0;
+  color: var(--landing-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 740px) {
+  .landing {
+    width: min(100% - 40px, 540px);
+  }
+
+  .masthead {
+    min-height: 68px;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    padding-block: 48px 36px;
+  }
+
+  h1 {
+    font-size: clamp(2.85rem, 10vw, 4.6rem);
+  }
+
+  .hero__actions {
+    margin-top: 26px;
+  }
+
+  .features {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 400px) {
+  .hero__actions .github-link {
+    width: 100%;
+  }
+}
