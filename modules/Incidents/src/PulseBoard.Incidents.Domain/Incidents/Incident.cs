@@ -33,6 +33,7 @@ public sealed class Incident : Entity<Guid>
     }
 
     public Guid CheckId { get; private set; }
+    public long? OwnerGitHubId { get; private set; }
 
     public string CheckName { get; private set; } = string.Empty;
 
@@ -59,10 +60,12 @@ public sealed class Incident : Entity<Guid>
         string url,
         int failureCount,
         string? lastError,
-        DateTimeOffset openedAt) => new()
+        DateTimeOffset openedAt,
+        long? ownerGitHubId = null) => new()
     {
         Id = Guid.CreateVersion7(openedAt),
         CheckId = checkId,
+        OwnerGitHubId = ownerGitHubId,
         CheckName = Truncate(checkName, CheckNameMaxLength)!,
         Url = Truncate(url, UrlMaxLength)!,
         Status = IncidentStatus.Open,

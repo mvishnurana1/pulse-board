@@ -17,6 +17,8 @@ public sealed class CheckResult
 
     public Guid CheckId { get; private set; }
 
+    public long? OwnerGitHubId { get; private set; }
+
     public DateTimeOffset CheckedAt { get; private set; }
 
     public bool IsSuccess { get; private set; }
@@ -27,10 +29,11 @@ public sealed class CheckResult
 
     public string? Error { get; private set; }
 
-    internal static CheckResult Create(Guid checkId, CheckOutcome outcome, DateTimeOffset checkedAt) => new()
+    internal static CheckResult Create(Guid checkId, CheckOutcome outcome, DateTimeOffset checkedAt, long? ownerGitHubId) => new()
     {
         Id = Guid.CreateVersion7(checkedAt),
         CheckId = checkId,
+        OwnerGitHubId = ownerGitHubId,
         CheckedAt = checkedAt,
         IsSuccess = outcome.IsSuccess,
         StatusCode = outcome.StatusCode,

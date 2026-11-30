@@ -1,0 +1,14 @@
+services:
+  api:
+    environment:
+      AdminAuth__Enabled: 'true'
+      AdminAuth__PublicOrigin: ${PULSEBOARD_ADMIN_ORIGIN:?Set the public HTTPS origin}
+      AdminAuth__GitHub__ClientId: ${PULSEBOARD_GITHUB_CLIENT_ID:?Set the GitHub OAuth client ID}
+      AdminAuth__GitHub__ClientSecret: ${PULSEBOARD_GITHUB_CLIENT_SECRET:?Set the GitHub OAuth client secret}
+      AdminAuth__LegacyOwnerIds__0: ${PULSEBOARD_GITHUB_OWNER_ID:?Set the GitHub user ID that owns legacy checks}
+      AdminAuth__DataProtectionPath: /var/lib/pulseboard/admin-auth
+    volumes:
+      - pulseboard_admin_auth_keys:/var/lib/pulseboard/admin-auth
+
+volumes:
+  pulseboard_admin_auth_keys:

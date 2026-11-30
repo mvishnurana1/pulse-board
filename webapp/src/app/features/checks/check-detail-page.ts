@@ -5,10 +5,10 @@ import { filter, firstValueFrom } from 'rxjs';
 import { ChecksApi } from '../../core/api/checks-api';
 import { describeError } from '../../core/api/describe-error';
 import { CheckResult } from '../../core/api/models';
+import { WorkspaceAccess } from '../../core/api/workspace-access';
 import { RealtimeService } from '../../core/realtime/realtime.service';
 import { ChecksStore } from '../../core/state/checks.store';
 import { NotificationService } from '../../core/state/notification.service';
-import { ClockService } from '../../shared/clock.service';
 import { Sparkline } from '../../shared/sparkline';
 import { StatusBadge } from '../../shared/status-badge';
 import { DurationPipe, RelativeTimePipe } from '../../shared/time.pipes';
@@ -53,7 +53,7 @@ export class CheckDetailPage implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly clock = inject(ClockService);
+  protected readonly access = inject(WorkspaceAccess);
 
   /** Route parameter, bound by withComponentInputBinding. */
   readonly id = input.required<string>();

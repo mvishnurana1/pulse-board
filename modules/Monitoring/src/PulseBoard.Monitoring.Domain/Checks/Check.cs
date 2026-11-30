@@ -25,6 +25,8 @@ public sealed class Check : Entity<Guid>
 
     public Uri Url { get; private set; } = null!;
 
+    public long? OwnerGitHubId { get; private set; }
+
     public TimeSpan Interval { get; private set; }
 
     /// <summary>Consecutive failed checks needed before the endpoint is marked down.</summary>
@@ -47,7 +49,8 @@ public sealed class Check : Entity<Guid>
         string url,
         TimeSpan interval,
         int failureThreshold,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        long? ownerGitHubId = null)
     {
         var validated = ValidateSettings(name, url, interval, failureThreshold);
         if (validated.IsFailure)
@@ -60,6 +63,7 @@ public sealed class Check : Entity<Guid>
             Id = Guid.CreateVersion7(now),
             Name = name.Trim(),
             Url = validated.Value,
+            OwnerGitHubId = ownerGitHubId,
             Interval = interval,
             FailureThreshold = failureThreshold,
             Status = CheckStatus.Pending,
@@ -143,7 +147,7 @@ public sealed class Check : Entity<Guid>
             return CheckErrors.IsPaused;
         }
 
-        var result = CheckResult.Create(Id, outcome, checkedAt);
+        var result = CheckResult.Create(Id, outcome, checkedAt, OwnerGitHubId);
         LastCheckedAt = checkedAt;
         NextCheckAt = checkedAt + Interval;
 

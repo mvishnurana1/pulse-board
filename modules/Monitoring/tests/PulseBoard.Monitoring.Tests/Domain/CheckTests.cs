@@ -175,6 +175,17 @@ public sealed class CheckTests
     }
 
     [Fact]
+    public void Check_results_keep_the_check_owner()
+    {
+        const long ownerGitHubId = 4_000_000_000;
+        var check = Check.Create("Example", "https://example.com", OneMinute, 1, Now, ownerGitHubId).Value;
+
+        var result = check.RecordResult(Succeeded(), Now).Value;
+
+        Assert.Equal(ownerGitHubId, result.OwnerGitHubId);
+    }
+
+    [Fact]
     public void Long_errors_are_truncated_in_history()
     {
         var check = CreateCheck();

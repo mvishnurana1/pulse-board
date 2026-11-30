@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ChecksApi } from '../../core/api/checks-api';
 import { describeError } from '../../core/api/describe-error';
 import { CheckInput } from '../../core/api/models';
+import { WorkspaceAccess } from '../../core/api/workspace-access';
 import { ChecksStore } from '../../core/state/checks.store';
 
 /** Matches the server's limits (Check.MinInterval and friends), so most mistakes are caught before a round trip. */
@@ -17,6 +18,8 @@ export const INTERVAL_OPTIONS = [
   { seconds: 3600, label: 'Every hour' },
 ] as const;
 
+const GITHUB_MIN_INTERVAL_SECONDS = 60;
+
 @Component({
   selector: 'app-check-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,11 +30,16 @@ export class CheckFormPage implements OnInit {
   private readonly api = inject(ChecksApi);
   private readonly store = inject(ChecksStore);
   private readonly router = inject(Router);
+  protected readonly access = inject(WorkspaceAccess);
 
   /** Route parameter, bound by withComponentInputBinding. Absent when creating. */
   readonly id = input<string>();
 
-  protected readonly intervals = INTERVAL_OPTIONS;
+  protected readonly intervals = computed(() =>
+    this.access.githubSignInEnabled()
+      ? INTERVAL_OPTIONS.filter((option) => option.seconds >= GITHUB_MIN_INTERVAL_SECONDS)
+      : INTERVAL_OPTIONS,
+  );
   protected readonly saving = signal(false);
   protected readonly loading = signal(false);
   protected readonly serverError = signal<string | null>(null);
@@ -61,7 +69,9 @@ export class CheckFormPage implements OnInit {
       this.form.setValue({
         name: check.name,
         url: check.url,
-        intervalSeconds: check.intervalSeconds,
+        intervalSeconds: this.access.githubSignInEnabled()
+          ? Math.max(check.intervalSeconds, GITHUB_MIN_INTERVAL_SECONDS)
+          : check.intervalSeconds,
         failureThreshold: check.failureThreshold,
       });
     } catch (error) {
@@ -77,6 +87,9 @@ export class CheckFormPage implements OnInit {
   }
 
   protected async save(): Promise<void> {
+    if (!this.access.canManage() || this.saving()) {
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

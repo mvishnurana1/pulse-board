@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using PulseBoard.Api.Common;
+using PulseBoard.Api.Workspace;
 using PulseBoard.Monitoring.Application.Checks;
 using PulseBoard.SharedKernel;
 using PulseBoard.SharedKernel.Messaging;
@@ -11,7 +12,7 @@ namespace PulseBoard.Api.Controllers.Checks;
 /// so controllers stay thin and handlers are easy to test on their own.
 /// </summary>
 [Route("api/checks")]
-public sealed class ChecksController : ApiControllerBase
+public sealed class ChecksController(WorkspaceCheckPolicy? workspaceChecks = null) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<CheckResponse>>(StatusCodes.Status200OK)]
@@ -56,7 +57,10 @@ public sealed class ChecksController : ApiControllerBase
         [FromServices] ICommandHandler<CreateCheckCommand, Result<CheckResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(request.ToCommand(), cancellationToken);
+        var command = request.ToCommand();
+        var result = workspaceChecks is null
+            ? await handler.HandleAsync(command, cancellationToken)
+            : await workspaceChecks.CreateAsync(command, handler, cancellationToken);
         return result.IsSuccess
             ? CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value)
             : ErrorResult(result.Error);
@@ -73,7 +77,10 @@ public sealed class ChecksController : ApiControllerBase
         [FromServices] ICommandHandler<UpdateCheckCommand, Result<CheckResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(request.ToCommand(id), cancellationToken);
+        var command = request.ToCommand(id);
+        var result = workspaceChecks is null
+            ? await handler.HandleAsync(command, cancellationToken)
+            : await workspaceChecks.UpdateAsync(command, handler, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : ErrorResult(result.Error);
     }
 

@@ -10,3 +10,8 @@ public interface IEndpointProber
 {
     Task<CheckOutcome> ProbeAsync(Uri url, CancellationToken cancellationToken);
 }
+
+/// <summary>Uses the restricted transport for endpoints registered by workspace owners.</summary>
+public interface IOwnedEndpointProber : IEndpointProber
+{
+}

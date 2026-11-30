@@ -29,7 +29,7 @@ public static class MonitoringModule
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddMonitoringApplication();
 
-        builder.Services.AddDbContextPool<MonitoringDbContext>(options => options.UseNpgsql(
+        builder.Services.AddDbContext<MonitoringDbContext>(options => options.UseNpgsql(
             builder.Configuration.GetConnectionString(ConnectionName)
                 ?? throw new InvalidOperationException($"Connection string '{ConnectionName}' is missing."),
             ConfigureNpgsql));
@@ -47,24 +47,35 @@ public static class MonitoringModule
         // - a connect callback that refuses private and reserved addresses (SSRF protection).
 #pragma warning disable EXTEXP0001 // RemoveAllResilienceHandlers may be marked experimental.
         builder.Services
-            .AddHttpClient<IEndpointProber, HttpEndpointProber>(client =>
-            {
-                client.Timeout = HttpEndpointProber.Timeout;
-                client.DefaultRequestHeaders.UserAgent.ParseAdd("PulseBoard/1.0 (+uptime monitor)");
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                ConnectCallback = (context, cancellationToken) =>
-                    SafeSocketConnector.ConnectAsync(context, allowPrivateNetworks, cancellationToken),
-                AllowAutoRedirect = true,
-                MaxAutomaticRedirections = 5,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-            })
+            .AddHttpClient<IEndpointProber, HttpEndpointProber>(ConfigureProberClient)
+            .ConfigurePrimaryHttpMessageHandler(() => CreateProberHandler(allowPrivateNetworks, ownedCheck: false))
+            .RemoveAllResilienceHandlers();
+        builder.Services
+            .AddHttpClient<IOwnedEndpointProber, HttpEndpointProber>(ConfigureProberClient)
+            .ConfigurePrimaryHttpMessageHandler(() => CreateProberHandler(allowPrivateNetworks: false, ownedCheck: true))
             .RemoveAllResilienceHandlers();
 #pragma warning restore EXTEXP0001
 
         return builder;
     }
+
+    private static void ConfigureProberClient(HttpClient client)
+    {
+        client.Timeout = HttpEndpointProber.Timeout;
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("PulseBoard/1.0 (+uptime monitor)");
+    }
+
+    private static SocketsHttpHandler CreateProberHandler(bool allowPrivateNetworks, bool ownedCheck) =>
+        new()
+        {
+            ConnectCallback = (context, cancellationToken) =>
+                SafeSocketConnector.ConnectAsync(context, allowPrivateNetworks && !ownedCheck, cancellationToken),
+            AllowAutoRedirect = !ownedCheck,
+            UseProxy = !ownedCheck,
+            UseCookies = !ownedCheck,
+            MaxAutomaticRedirections = 5,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        };
 
     /// <summary>
     /// Publishes the module's outbox to in-process integration event handlers.

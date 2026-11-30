@@ -7,7 +7,7 @@ using PulseBoard.SharedKernel.Messaging;
 namespace PulseBoard.Monitoring.Application.Checks;
 
 /// <summary>Finds checks that are due and claims them. The caller queues one run per returned ID.</summary>
-public sealed record ScheduleDueChecksCommand(int BatchSize = 200);
+public sealed record ScheduleDueChecksCommand(int BatchSize = 200, Guid? CheckId = null);
 
 internal sealed class ScheduleDueChecksHandler(IMonitoringDbContext db, TimeProvider clock)
     : ICommandHandler<ScheduleDueChecksCommand, Result<IReadOnlyList<Guid>>>
@@ -18,8 +18,14 @@ internal sealed class ScheduleDueChecksHandler(IMonitoringDbContext db, TimeProv
     {
         var now = clock.GetUtcNow();
 
-        var due = await db.Checks
-            .Where(c => c.Status != CheckStatus.Paused && c.NextCheckAt <= now)
+        var activeChecks = db.Checks.Where(check => check.Status != CheckStatus.Paused);
+        if (command.CheckId is { } checkId)
+        {
+            activeChecks = activeChecks.Where(check => check.Id == checkId);
+        }
+
+        var due = await activeChecks
+            .Where(c => c.NextCheckAt <= now)
             .OrderBy(c => c.NextCheckAt)
             .Take(command.BatchSize)
             .ToListAsync(cancellationToken);

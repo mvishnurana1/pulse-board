@@ -51,6 +51,9 @@ namespace PulseBoard.Monitoring.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("NextCheckAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<long?>("OwnerGitHubId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -70,6 +73,8 @@ namespace PulseBoard.Monitoring.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("NextCheckAt");
+
+                    b.HasIndex("OwnerGitHubId");
 
                     b.ToTable("Checks", "monitoring");
                 });
@@ -91,6 +96,9 @@ namespace PulseBoard.Monitoring.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsSuccess")
                         .HasColumnType("boolean");
+
+                    b.Property<long?>("OwnerGitHubId")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("ResponseTimeMs")
                         .HasColumnType("integer");

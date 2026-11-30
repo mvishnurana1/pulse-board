@@ -1,12 +1,17 @@
 <header class="page-header">
   <div>
-    <h1>Checks</h1>
-    <p class="muted">Endpoints PulseBoard calls on a schedule. Status and response times update live.</p>
+    <h1>{{ access.isPublic() ? 'Uptime dashboard' : 'Checks' }}</h1>
+    <p class="muted">PulseBoard checks these endpoints on a schedule. Status and response times update live.</p>
   </div>
-  <a class="button button--primary" routerLink="/checks/new">Add check</a>
+  @if (access.isPublic()) {
+    <a class="button button--primary" routerLink="/login">Add more checks</a>
+  } @else if (access.canManage()) {
+    <a class="button button--primary" routerLink="/checks/new">Add check</a>
+  }
 </header>
 
 @let summary = store.summary();
+@let checks = store.checks();
 <section class="stats" aria-label="Summary">
   <div class="stat">
     <span class="stat__label">Checks</span>
@@ -21,8 +26,8 @@
     <span class="stat__value">{{ summary.down }}</span>
   </div>
   <div class="stat">
-    <span class="stat__label">Paused</span>
-    <span class="stat__value">{{ summary.paused }}</span>
+    <span class="stat__label">{{ access.isPublic() ? 'Pending' : 'Paused' }}</span>
+    <span class="stat__value">{{ access.isPublic() ? summary.pending : summary.paused }}</span>
   </div>
   <div class="stat">
     <span class="stat__label">Avg response</span>
@@ -43,13 +48,20 @@
   </div>
 }
 
-@if (store.loading() && store.checks().length === 0) {
+@if (access.unavailable() && !store.error()) {
+  <p class="alert alert--danger" role="alert">Workspace access is unavailable. Reload to try again.</p>
+}
+
+@if ((store.loading() || access.loading()) && checks.length === 0) {
   <p class="muted">Loading checks…</p>
-} @else if (store.checks().length === 0 && !store.error()) {
+} @else if (checks.length === 0 && !store.error()) {
   <div class="empty">
     <h2>No checks yet</h2>
-    <p class="muted">Add an endpoint and PulseBoard will start checking it within seconds.</p>
-    <a class="button button--primary" routerLink="/checks/new">Add your first check</a>
+    @if (access.isPublic()) {
+      <p class="muted">Scheduled checks will appear here when available.</p>
+    } @else {
+      <p class="muted">Add an endpoint and PulseBoard will start checking it within seconds.</p>
+    }
   </div>
 } @else {
   <div class="card table-wrap">
@@ -61,17 +73,22 @@
           <th scope="col" class="hide-sm">Response time</th>
           <th scope="col" class="hide-sm">Interval</th>
           <th scope="col">Last checked</th>
-          <th scope="col"><span class="visually-hidden">Actions</span></th>
+          @if (access.canManage()) {
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          }
         </tr>
       </thead>
       <tbody>
-        @for (check of store.checks(); track check.id) {
+        @for (check of checks; track check.id) {
           @let history = store.latency()[check.id] ?? [];
           <tr [class.row--down]="check.status === 'Down'">
             <td><app-status-badge [status]="check.status" /></td>
             <td>
               <a class="link-strong" [routerLink]="['/checks', check.id]">{{ check.name }}</a>
               <div class="muted small truncate">{{ check.url }}</div>
+              @if (access.isPublic()) {
+                <div class="muted small check-interval-small">Every {{ check.intervalSeconds | duration }}</div>
+              }
               @if (check.consecutiveFailures > 0 && check.status !== 'Down') {
                 <div class="warning small">{{ check.consecutiveFailures }} of {{ check.failureThreshold }} failures</div>
               }
@@ -83,27 +100,29 @@
               </div>
             </td>
             <td class="hide-sm">{{ check.intervalSeconds | duration }}</td>
-            <td>{{ check.lastCheckedAt | relativeTime: clock.now() }}</td>
-            <td class="actions">
-              <button
-                class="button button--small"
-                type="button"
-                [disabled]="busyId() === check.id"
-                (click)="togglePause(check)"
-              >
-                {{ check.status === 'Paused' ? 'Resume' : 'Pause' }}
-              </button>
-              <a class="button button--small" [routerLink]="['/checks', check.id, 'edit']">Edit</a>
-              <button
-                class="button button--small button--danger-ghost"
-                type="button"
-                [disabled]="busyId() === check.id"
-                (click)="remove(check)"
-                [attr.aria-label]="'Delete ' + check.name"
-              >
-                Delete
-              </button>
-            </td>
+            <td>{{ check.lastCheckedAt | relativeTime: access.now() }}</td>
+            @if (access.canManage()) {
+              <td class="actions">
+                <button
+                  class="button button--small"
+                  type="button"
+                  [disabled]="busyId() === check.id"
+                  (click)="togglePause(check)"
+                >
+                  {{ check.status === 'Paused' ? 'Resume' : 'Pause' }}
+                </button>
+                <a class="button button--small" [routerLink]="['/checks', check.id, 'edit']">Edit</a>
+                <button
+                  class="button button--small button--danger-ghost"
+                  type="button"
+                  [disabled]="busyId() === check.id"
+                  (click)="remove(check)"
+                  [attr.aria-label]="'Delete ' + check.name"
+                >
+                  Delete
+                </button>
+              </td>
+            }
           </tr>
         }
       </tbody>

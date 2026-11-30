@@ -1,7 +1,6 @@
-import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
-import { Subject } from 'rxjs';
 import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Subject, of } from 'rxjs';
 import { ChecksApi } from '../api/checks-api';
 import { Check, CheckRecoveredEvent, CheckResultRecordedEvent, CheckWentDownEvent } from '../api/models';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -53,7 +52,6 @@ describe('ChecksStore', () => {
       wentDown: new Subject(),
       recovered: new Subject(),
     };
-
     const api: Partial<ChecksApi> = {
       list: () => of([check(), check({ id: 'c2', name: 'Docs', status: 'Paused' })]),
       results: () => of([]),
@@ -70,8 +68,8 @@ describe('ChecksStore', () => {
     await store.load();
   });
 
-  it('loads checks and summarises them', () => {
-    expect(store.checks().length).toBe(2);
+  it('lists and summarises distinct checks even when they share a URL', () => {
+    expect(store.checks().map((check) => check.id)).toEqual(['c1', 'c2']);
     expect(store.summary()).toMatchObject({ total: 2, up: 1, paused: 1, down: 0 });
   });
 

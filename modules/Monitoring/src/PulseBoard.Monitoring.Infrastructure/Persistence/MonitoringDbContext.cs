@@ -2,16 +2,21 @@ using Microsoft.EntityFrameworkCore;
 using PulseBoard.Monitoring.Application.Abstractions;
 using PulseBoard.Monitoring.Domain.Checks;
 using PulseBoard.Monitoring.Infrastructure.Outbox;
+using PulseBoard.SharedKernel;
 
 namespace PulseBoard.Monitoring.Infrastructure.Persistence;
 
 /// <summary>
 /// Owns the "monitoring" schema. No other module reads or writes these tables.
 /// </summary>
-public sealed class MonitoringDbContext(DbContextOptions<MonitoringDbContext> options)
+public sealed class MonitoringDbContext(DbContextOptions<MonitoringDbContext> options, WorkspaceScope? workspace = null)
     : DbContext(options), IMonitoringDbContext
 {
     public const string Schema = "monitoring";
+
+    private bool RestrictWorkspace => workspace?.IsRestricted is true;
+    private long? WorkspaceOwnerId => workspace?.OwnerId;
+    private bool IncludeLegacy => workspace?.IncludeLegacy is true;
 
     public DbSet<Check> Checks => Set<Check>();
 
@@ -29,6 +34,14 @@ public sealed class MonitoringDbContext(DbContextOptions<MonitoringDbContext> op
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MonitoringDbContext).Assembly);
+        modelBuilder.Entity<Check>().HasQueryFilter(check =>
+            !RestrictWorkspace ||
+            (WorkspaceOwnerId != null && check.OwnerGitHubId == WorkspaceOwnerId) ||
+            (IncludeLegacy && check.OwnerGitHubId == null));
+        modelBuilder.Entity<CheckResult>().HasQueryFilter(result =>
+            !RestrictWorkspace ||
+            (WorkspaceOwnerId != null && result.OwnerGitHubId == WorkspaceOwnerId) ||
+            (IncludeLegacy && result.OwnerGitHubId == null));
     }
 
     /// <summary>

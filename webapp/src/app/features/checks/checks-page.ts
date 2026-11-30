@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/describe-error';
 import { Check } from '../../core/api/models';
+import { WorkspaceAccess } from '../../core/api/workspace-access';
 import { ChecksStore } from '../../core/state/checks.store';
 import { NotificationService } from '../../core/state/notification.service';
-import { ClockService } from '../../shared/clock.service';
 import { Sparkline } from '../../shared/sparkline';
 import { StatusBadge } from '../../shared/status-badge';
 import { DurationPipe, RelativeTimePipe } from '../../shared/time.pipes';
@@ -14,10 +14,21 @@ import { DurationPipe, RelativeTimePipe } from '../../shared/time.pipes';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, StatusBadge, Sparkline, RelativeTimePipe, DurationPipe],
   templateUrl: './checks-page.html',
+  styles: `
+    .check-interval-small {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .check-interval-small {
+        display: block;
+      }
+    }
+  `,
 })
 export class ChecksPage implements OnInit {
   protected readonly store = inject(ChecksStore);
-  protected readonly clock = inject(ClockService);
+  protected readonly access = inject(WorkspaceAccess);
   private readonly notifications = inject(NotificationService);
 
   /** ID of the check with a pause/resume/delete request in flight, to disable its buttons. */

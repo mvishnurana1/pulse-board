@@ -8,7 +8,7 @@ namespace PulseBoard.Monitoring.Infrastructure.Probing;
 /// outages and inflate response times. The check's failure threshold is what absorbs one-off blips.
 /// Connections go through <see cref="SafeSocketConnector"/>, which blocks private and reserved addresses.
 /// </summary>
-public sealed class HttpEndpointProber(HttpClient httpClient, TimeProvider clock) : IEndpointProber
+public sealed class HttpEndpointProber(HttpClient httpClient, TimeProvider clock) : IOwnedEndpointProber
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 

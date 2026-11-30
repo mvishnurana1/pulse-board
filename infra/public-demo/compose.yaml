@@ -1,0 +1,37 @@
+services:
+  api:
+    volumes:
+      - ${PULSEBOARD_RELEASE_DIR:?}/api:/app:ro
+
+  worker:
+    volumes:
+      - ${PULSEBOARD_RELEASE_DIR:?}/functions:/home/site/wwwroot:ro
+    environment:
+      AzureFunctionsJobHost__extensions__queues__maxPollingInterval: '00:00:05'
+      ConnectionStrings__pulseboard-public-db: 'Host=db;Database=pulseboard_public;Username=pulseboard_public;Password=${PULSEBOARD_PUBLIC_DB_PASSWORD:?};Maximum Pool Size=5'
+
+  demo-api:
+    image: mcr.microsoft.com/dotnet/aspnet:10.0-noble
+    working_dir: /app
+    command: [dotnet, PulseBoard.Api.dll]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      PublicDashboard__Enabled: 'true'
+      Monitoring__Prober__AllowPrivateNetworks: 'false'
+      ConnectionStrings__pulseboard-db: 'Host=db;Database=pulseboard_public;Username=pulseboard_public;Password=${PULSEBOARD_PUBLIC_DB_PASSWORD:?};Maximum Pool Size=5'
+    volumes:
+      - ${PULSEBOARD_RELEASE_DIR:?}/api:/app:ro
+    ports:
+      - '127.0.0.1:5081:8080'
+    networks: [data, default]
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 176m
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '2'

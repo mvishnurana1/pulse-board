@@ -1,13 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { appUrl } from './app-url';
 import { Check, CheckInput, CheckResult } from './models';
 
 /** Typed wrapper around /api/checks. Paths are relative, so the dev server proxy forwards them to the API. */
 @Injectable({ providedIn: 'root' })
 export class ChecksApi {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = '/api/checks';
+  private readonly baseUrl = appUrl('api/checks');
 
   list(): Observable<Check[]> {
     return this.http.get<Check[]>(this.baseUrl);

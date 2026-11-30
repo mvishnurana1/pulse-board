@@ -21,7 +21,7 @@ public static class IncidentsModule
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddIncidentsApplication();
 
-        builder.Services.AddDbContextPool<IncidentsDbContext>(options => options.UseNpgsql(
+        builder.Services.AddDbContext<IncidentsDbContext>(options => options.UseNpgsql(
             builder.Configuration.GetConnectionString(ConnectionName)
                 ?? throw new InvalidOperationException($"Connection string '{ConnectionName}' is missing."),
             ConfigureNpgsql));

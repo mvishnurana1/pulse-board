@@ -1,7 +1,7 @@
 <header class="page-header">
   <div>
     <h1>Incidents</h1>
-    <p class="muted">Opened automatically when a check goes down, and closed when it recovers.</p>
+    <p class="muted">PulseBoard opens incidents when a check goes down and closes them when it recovers.</p>
   </div>
 </header>
 
@@ -13,7 +13,7 @@
       role="tab"
       [class.tab--active]="filter() === option"
       [attr.aria-selected]="filter() === option"
-      (click)="filter.set(option)"
+      (click)="selectedFilter.set(option)"
     >
       {{ option }}
     </button>
@@ -41,7 +41,9 @@
           <th scope="col">Started</th>
           <th scope="col">Duration</th>
           <th scope="col" class="hide-sm">Cause</th>
-          <th scope="col"><span class="visually-hidden">Actions</span></th>
+          @if (access.canManage()) {
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          }
         </tr>
       </thead>
       <tbody>
@@ -52,7 +54,7 @@
               <a class="link-strong" [routerLink]="['/checks', incident.checkId]">{{ incident.checkName }}</a>
               <div class="muted small truncate">{{ incident.url }}</div>
             </td>
-            <td>{{ incident.openedAt | relativeTime: clock.now() }}</td>
+            <td>{{ incident.openedAt | relativeTime: access.now() }}</td>
             <td>
               {{ durationSeconds(incident) | duration }}
               @if (incident.resolution === 'Manual') {
@@ -62,18 +64,20 @@
             <td class="hide-sm muted small truncate">
               {{ incident.lastError ?? incident.failureCount + ' failures in a row' }}
             </td>
-            <td class="actions">
-              @if (incident.status === 'Open') {
-                <button
-                  class="button button--small"
-                  type="button"
-                  [disabled]="resolvingId() === incident.id"
-                  (click)="resolve(incident)"
-                >
-                  Resolve
-                </button>
-              }
-            </td>
+            @if (access.canManage()) {
+              <td class="actions">
+                @if (incident.status === 'Open') {
+                  <button
+                    class="button button--small"
+                    type="button"
+                    [disabled]="resolvingId() === incident.id"
+                    (click)="resolve(incident)"
+                  >
+                    Resolve
+                  </button>
+                }
+              </td>
+            }
           </tr>
         }
       </tbody>

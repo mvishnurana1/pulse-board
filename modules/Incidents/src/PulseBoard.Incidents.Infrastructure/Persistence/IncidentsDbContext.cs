@@ -2,16 +2,21 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PulseBoard.Incidents.Application.Abstractions;
 using PulseBoard.Incidents.Domain.Incidents;
+using PulseBoard.SharedKernel;
 
 namespace PulseBoard.Incidents.Infrastructure.Persistence;
 
 /// <summary>
 /// Owns the "incidents" schema. It never reads Monitoring's tables: everything it needs arrives in events.
 /// </summary>
-public sealed class IncidentsDbContext(DbContextOptions<IncidentsDbContext> options)
+public sealed class IncidentsDbContext(DbContextOptions<IncidentsDbContext> options, WorkspaceScope? workspace = null)
     : DbContext(options), IIncidentsDbContext
 {
     public const string Schema = "incidents";
+
+    private bool RestrictWorkspace => workspace?.IsRestricted is true;
+    private long? WorkspaceOwnerId => workspace?.OwnerId;
+    private bool IncludeLegacy => workspace?.IncludeLegacy is true;
 
     public DbSet<Incident> Incidents => Set<Incident>();
 
@@ -19,6 +24,10 @@ public sealed class IncidentsDbContext(DbContextOptions<IncidentsDbContext> opti
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(IncidentsDbContext).Assembly);
+        modelBuilder.Entity<Incident>().HasQueryFilter(incident =>
+            !RestrictWorkspace ||
+            (WorkspaceOwnerId != null && incident.OwnerGitHubId == WorkspaceOwnerId) ||
+            (IncludeLegacy && incident.OwnerGitHubId == null));
     }
 }
 
@@ -44,6 +53,7 @@ internal sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
             .HasDatabaseName("IX_Incidents_CheckId_Open");
 
         builder.HasIndex(i => i.OpenedAt);
+        builder.HasIndex(i => new { i.OwnerGitHubId, i.OpenedAt }).IsDescending(false, true);
 
         builder.Ignore(i => i.DomainEvents);
     }

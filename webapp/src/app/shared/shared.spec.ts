@@ -1,4 +1,5 @@
-import { sparklinePoints } from './sparkline';
+import { TestBed } from '@angular/core/testing';
+import { Sparkline, sparklinePoints } from './sparkline';
 import { formatDuration, relativeTime } from './time.pipes';
 
 describe('relativeTime', () => {
@@ -52,5 +53,24 @@ describe('sparklinePoints', () => {
   it('handles all-zero values without dividing by zero', () => {
     const points = sparklinePoints([0, 0], 100, 20);
     expect(points.every((p) => Number.isFinite(p.y))).toBe(true);
+  });
+});
+
+describe('Sparkline', () => {
+  it.each([false, true])('draws one centered marker for a single result (failed: %s)', (failed) => {
+    const fixture = TestBed.createComponent(Sparkline);
+    fixture.componentRef.setInput('values', [0]);
+    fixture.componentRef.setInput('failures', [failed]);
+    fixture.componentRef.setInput('width', 800);
+    fixture.componentRef.setInput('height', 160);
+    fixture.detectChanges();
+
+    const chart = fixture.nativeElement as HTMLElement;
+    const markers = chart.querySelectorAll('circle');
+    expect(markers).toHaveLength(1);
+    expect(markers[0].getAttribute('cx')).toBe('400');
+    expect(markers[0].getAttribute('cy')).toBe('80');
+    expect(markers[0].classList.contains('sparkline__failure')).toBe(failed);
+    expect(chart.querySelector('.sparkline__line')).toBeNull();
   });
 });

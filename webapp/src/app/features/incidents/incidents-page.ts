@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { describeError } from '../../core/api/describe-error';
 import { IncidentsApi } from '../../core/api/incidents-api';
 import { Incident, IncidentStatus } from '../../core/api/models';
+import { WorkspaceAccess } from '../../core/api/workspace-access';
 import { ChecksStore } from '../../core/state/checks.store';
 import { NotificationService } from '../../core/state/notification.service';
-import { ClockService } from '../../shared/clock.service';
 import { StatusBadge } from '../../shared/status-badge';
 import { DurationPipe, RelativeTimePipe } from '../../shared/time.pipes';
 
@@ -22,18 +22,22 @@ export class IncidentsPage {
   private readonly api = inject(IncidentsApi);
   private readonly store = inject(ChecksStore);
   private readonly notifications = inject(NotificationService);
-  protected readonly clock = inject(ClockService);
+  protected readonly access = inject(WorkspaceAccess);
 
   protected readonly filters: Filter[] = ['Open', 'Resolved', 'All'];
-  protected readonly filter = signal<Filter>('Open');
+  protected readonly selectedFilter = signal<Filter | null>(null);
+  protected readonly filter = computed(() => this.selectedFilter() ?? (this.access.isPublic() ? 'All' : 'Open'));
   protected readonly incidents = signal<Incident[]>([]);
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly resolvingId = signal<string | null>(null);
 
   constructor() {
     // Reload when the filter changes, or when a live event says an incident opened or closed.
     effect(() => {
+      if (this.access.loading()) {
+        return;
+      }
       const filter = this.filter();
       this.store.incidentChanges();
       untracked(() => void this.load(filter));
@@ -42,10 +46,13 @@ export class IncidentsPage {
 
   /** Open incidents have no end yet, so their duration counts up with the clock. */
   protected durationSeconds(incident: Incident): number {
-    return incident.durationSeconds ?? Math.max(0, (this.clock.now() - new Date(incident.openedAt).getTime()) / 1000);
+    return incident.durationSeconds ?? Math.max(0, (this.access.now() - new Date(incident.openedAt).getTime()) / 1000);
   }
 
   protected async resolve(incident: Incident): Promise<void> {
+    if (!this.access.canManage()) {
+      return;
+    }
     this.resolvingId.set(incident.id);
     try {
       await firstValueFrom(this.api.resolve(incident.id));

@@ -46,6 +46,9 @@ namespace PulseBoard.Incidents.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<long?>("OwnerGitHubId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Resolution")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -71,6 +74,9 @@ namespace PulseBoard.Incidents.Infrastructure.Persistence.Migrations
                         .HasFilter("\"Status\" = 'Open'");
 
                     b.HasIndex("OpenedAt");
+
+                    b.HasIndex("OwnerGitHubId", "OpenedAt")
+                        .IsDescending(false, true);
 
                     b.ToTable("Incidents", "incidents");
                 });

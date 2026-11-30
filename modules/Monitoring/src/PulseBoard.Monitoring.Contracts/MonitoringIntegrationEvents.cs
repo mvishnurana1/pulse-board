@@ -17,7 +17,8 @@ public sealed record CheckResultRecordedIntegrationEvent(
     int? StatusCode,
     int ResponseTimeMs,
     string? Error,
-    int ConsecutiveFailures) : IIntegrationEvent;
+    int ConsecutiveFailures,
+    long? OwnerGitHubId = null) : IIntegrationEvent;
 
 /// <summary>A check failed enough times in a row to count as down.</summary>
 public sealed record CheckWentDownIntegrationEvent(
@@ -27,11 +28,13 @@ public sealed record CheckWentDownIntegrationEvent(
     string CheckName,
     string Url,
     int ConsecutiveFailures,
-    string? LastError) : IIntegrationEvent;
+    string? LastError,
+    long? OwnerGitHubId = null) : IIntegrationEvent;
 
 /// <summary>A check that was down succeeded again.</summary>
 public sealed record CheckRecoveredIntegrationEvent(
     Guid EventId,
     DateTimeOffset OccurredAt,
     Guid CheckId,
-    string CheckName) : IIntegrationEvent;
+    string CheckName,
+    long? OwnerGitHubId = null) : IIntegrationEvent;

@@ -5,14 +5,18 @@ export interface SparklinePoint {
   y: number;
 }
 
-/** Scales values into an SVG box. The max is padded so a flat line sits mid-height instead of at the top. */
+/** Scales a series into the SVG box and centers a single observation. */
 export function sparklinePoints(values: readonly number[], width: number, height: number, padding = 2): SparklinePoint[] {
   if (values.length === 0) {
     return [];
   }
 
+  if (values.length === 1) {
+    return [{ x: width / 2, y: height / 2 }];
+  }
+
   const max = Math.max(...values) * 1.15 || 1;
-  const step = values.length > 1 ? (width - padding * 2) / (values.length - 1) : 0;
+  const step = (width - padding * 2) / (values.length - 1);
 
   return values.map((value, index) => ({
     x: round(padding + index * step),
@@ -38,14 +42,22 @@ function round(value: number): number {
       role="img"
       [attr.aria-label]="label()"
     >
-      @if (points().length > 1) {
+      @if (points().length === 1) {
+        @let point = points()[0];
+        <circle
+          class="sparkline__point"
+          [class.sparkline__failure]="failures()[0]"
+          [attr.cx]="point.x"
+          [attr.cy]="point.y"
+          r="5"
+        />
+      } @else if (points().length > 1) {
         <path class="sparkline__area" [attr.d]="areaPath()" />
         <path class="sparkline__line" [attr.d]="linePath()" />
-      }
-      @for (marker of failureMarkers(); track $index) {
-        <circle class="sparkline__failure" [attr.cx]="marker.x" [attr.cy]="marker.y" r="2.5" />
-      }
-      @if (points().length === 0) {
+        @for (marker of failureMarkers(); track $index) {
+          <circle class="sparkline__failure" [attr.cx]="marker.x" [attr.cy]="marker.y" r="2.5" />
+        }
+      } @else {
         <line class="sparkline__empty" x1="0" [attr.x2]="width()" [attr.y1]="height() / 2" [attr.y2]="height() / 2" />
       }
     </svg>

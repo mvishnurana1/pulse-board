@@ -30,6 +30,9 @@ public static class CheckErrors
     public static readonly Error IsPaused =
         Error.Conflict("Check.Paused", "The check is paused, so results are not recorded.");
 
+    public static readonly Error UnexpectedEndpoint =
+        Error.Conflict("Check.UnexpectedEndpoint", "The check does not match the expected endpoint.");
+
     public static Error NotFound(Guid id) =>
         Error.NotFound("Check.NotFound", $"Check '{id}' was not found.");
 }

@@ -15,7 +15,8 @@ internal sealed class OpenIncidentWhenCheckGoesDownHandler(IIncidentsDbContext d
     public async Task HandleAsync(CheckWentDownIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         var alreadyOpen = await db.Incidents.AnyAsync(
-            i => i.CheckId == integrationEvent.CheckId && i.Status == IncidentStatus.Open,
+            i => i.CheckId == integrationEvent.CheckId &&
+                i.OwnerGitHubId == integrationEvent.OwnerGitHubId && i.Status == IncidentStatus.Open,
             cancellationToken);
 
         if (alreadyOpen)
@@ -29,7 +30,8 @@ internal sealed class OpenIncidentWhenCheckGoesDownHandler(IIncidentsDbContext d
             integrationEvent.Url,
             integrationEvent.ConsecutiveFailures,
             integrationEvent.LastError,
-            integrationEvent.OccurredAt));
+            integrationEvent.OccurredAt,
+            integrationEvent.OwnerGitHubId));
 
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -41,7 +43,8 @@ internal sealed class ResolveIncidentWhenCheckRecoversHandler(IIncidentsDbContex
     public async Task HandleAsync(CheckRecoveredIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         var incident = await db.Incidents.FirstOrDefaultAsync(
-            i => i.CheckId == integrationEvent.CheckId && i.Status == IncidentStatus.Open,
+            i => i.CheckId == integrationEvent.CheckId &&
+                i.OwnerGitHubId == integrationEvent.OwnerGitHubId && i.Status == IncidentStatus.Open,
             cancellationToken);
 
         if (incident is null)

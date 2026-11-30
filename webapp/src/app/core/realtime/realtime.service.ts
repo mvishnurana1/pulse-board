@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { Subject } from 'rxjs';
+import { appUrl } from '../api/app-url';
 import { CheckRecoveredEvent, CheckResultRecordedEvent, CheckWentDownEvent } from '../api/models';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
@@ -12,7 +13,7 @@ export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 're
 @Injectable({ providedIn: 'root' })
 export class RealtimeService {
   private readonly connection: HubConnection = new HubConnectionBuilder()
-    .withUrl('/hubs/checks')
+    .withUrl(appUrl('hubs/checks'))
     .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
     .configureLogging(LogLevel.Warning)
     .build();

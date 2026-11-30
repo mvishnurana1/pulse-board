@@ -1,8 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { App } from './app';
 import { RealtimeService } from './core/realtime/realtime.service';
@@ -15,12 +15,15 @@ class FakeRealtimeService {
   start = vi.fn().mockResolvedValue(undefined);
 }
 
+@Component({ template: '' })
+class LoginStub {}
+
 describe('App shell', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'login', component: LoginStub }]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: RealtimeService, useClass: FakeRealtimeService },
@@ -42,5 +45,41 @@ describe('App shell', () => {
     expect(element.querySelector('.brand')?.textContent).toContain('PulseBoard');
     expect(element.querySelectorAll('.nav__link').length).toBe(2);
     expect(element.querySelector('.connection')?.textContent).toContain('Live');
+  });
+
+  it('links to the sign-in page from the public dashboard', async () => {
+    const fixture = TestBed.createComponent(App);
+    TestBed.inject(HttpTestingController).expectOne('/api/workspace').flush({
+      enabled: true,
+      githubSignInEnabled: false,
+    });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('a[href="/login"]')?.textContent).toContain('Sign in');
+  });
+
+  it('keeps the native sign-out form in the authenticated workspace', async () => {
+    const fixture = TestBed.createComponent(App);
+    TestBed.inject(HttpTestingController).expectOne('/api/workspace').flush({
+      enabled: false,
+      githubSignInEnabled: true,
+    });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('form[method="post"][action="/auth/logout"]')?.textContent)
+      .toContain('Sign out');
+    expect(element.querySelector('a[href="/login"]')).toBeNull();
+  });
+
+  it('hides the dashboard shell on the landing page even with a sign-in status query', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/login?signin=unavailable');
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.topbar')).toBeNull();
+    expect(element.querySelector('main.container')).toBeNull();
   });
 });

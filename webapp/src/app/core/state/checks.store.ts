@@ -42,11 +42,12 @@ export class ChecksStore {
   readonly incidentChanges = signal(0);
 
   readonly summary = computed<ChecksSummary>(() => {
-    const checks = this.checksState();
+    const checks = this.checks();
     const count = (status: CheckStatus) => checks.filter((check) => check.status === status).length;
 
-    const latest = Object.values(this.latencyState())
-      .map((history) => history.at(-1))
+    const latency = this.latencyState();
+    const latest = checks
+      .map((check) => latency[check.id]?.at(-1))
       .filter((value): value is number => value !== undefined);
 
     return {
@@ -100,7 +101,7 @@ export class ChecksStore {
   }
 
   find(id: string): Check | undefined {
-    return this.checksState().find((check) => check.id === id);
+    return this.checks().find((check) => check.id === id);
   }
 
   async create(input: CheckInput): Promise<Check> {

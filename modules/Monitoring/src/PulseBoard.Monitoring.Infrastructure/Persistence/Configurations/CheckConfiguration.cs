@@ -32,6 +32,7 @@ internal sealed class CheckConfiguration : IEntityTypeConfiguration<Check>
 
         // The scheduler asks "which checks are due?" every minute.
         builder.HasIndex(c => c.NextCheckAt);
+        builder.HasIndex(c => c.OwnerGitHubId);
 
         builder.Ignore(c => c.DomainEvents);
     }

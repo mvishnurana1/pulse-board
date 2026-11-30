@@ -5,9 +5,11 @@
   </div>
 </header>
 
-@if (loading()) {
+@if (loading() || access.loading()) {
   <p class="muted">Loading…</p>
-} @else {
+} @else if (access.unavailable()) {
+  <p class="alert alert--danger" role="alert">Check creation is unavailable. Reload to try again.</p>
+} @else if (access.canManage()) {
   <form class="card form" [formGroup]="form" (ngSubmit)="save()" novalidate>
     @if (serverError(); as error) {
       <div class="alert alert--danger" role="alert">{{ error }}</div>
@@ -25,6 +27,11 @@
       <label for="url">URL</label>
       <input id="url" type="url" formControlName="url" placeholder="https://example.com/health" autocomplete="off" />
       <span class="field__hint">PulseBoard sends a GET request. Any 2xx response counts as up.</span>
+      @if (access.githubSignInEnabled()) {
+        <span class="field__hint">
+          Custom checks require DNS TXT verification. PulseBoard shows the record when you submit an unverified hostname.
+        </span>
+      }
       @if (showError('url')) {
         <span class="field__error">Enter a full http:// or https:// address.</span>
       }
@@ -34,7 +41,7 @@
       <div class="field">
         <label for="interval">Check</label>
         <select id="interval" formControlName="intervalSeconds">
-          @for (option of intervals; track option.seconds) {
+          @for (option of intervals(); track option.seconds) {
             <option [ngValue]="option.seconds">{{ option.label }}</option>
           }
         </select>

@@ -24,7 +24,8 @@ internal static class IntegrationEventMapper
             e.StatusCode,
             e.ResponseTimeMs,
             e.Error,
-            check.ConsecutiveFailures),
+            check.ConsecutiveFailures,
+            check.OwnerGitHubId),
 
         CheckWentDown e => new CheckWentDownIntegrationEvent(
             Guid.CreateVersion7(),
@@ -33,13 +34,15 @@ internal static class IntegrationEventMapper
             check.Name,
             check.Url.AbsoluteUri,
             e.ConsecutiveFailures,
-            e.LastError),
+            e.LastError,
+            check.OwnerGitHubId),
 
         CheckRecovered e => new CheckRecoveredIntegrationEvent(
             Guid.CreateVersion7(),
             e.OccurredAt,
             check.Id,
-            check.Name),
+            check.Name,
+            check.OwnerGitHubId),
 
         _ => throw new InvalidOperationException($"No integration event mapping for {domainEvent.GetType().Name}."),
     };
