@@ -1,7 +1,3 @@
-using System.Net.Sockets;
-using System.Security.Cryptography;
-using System.Text;
-using DnsClient;
 using Microsoft.EntityFrameworkCore;
 using PulseBoard.Monitoring.Application.Checks;
 using PulseBoard.Monitoring.Domain.Checks;
@@ -11,11 +7,7 @@ using PulseBoard.SharedKernel.Messaging;
 
 namespace PulseBoard.Api.Workspace;
 
-public sealed class WorkspaceCheckPolicy(
-    WorkspaceScope workspace,
-    MonitoringDbContext database,
-    ILookupClient dns,
-    IConfiguration configuration)
+public sealed class WorkspaceCheckPolicy(WorkspaceScope workspace, MonitoringDbContext database)
 {
     private const int MaxPerWorkspace = 3;
     private const int MaxAcrossWorkspaces = 20;
@@ -26,12 +18,13 @@ public sealed class WorkspaceCheckPolicy(
         ICommandHandler<CreateCheckCommand, Result<CheckResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var error = await ValidateAsync(command.Url, command.IntervalSeconds, cancellationToken);
-        if (error is not null)
+        var endpoint = ParseEndpoint(command.Url, command.IntervalSeconds);
+        if (endpoint.IsFailure)
         {
-            return error;
+            return endpoint.Error;
         }
 
+        command = command with { Url = endpoint.Value.AbsoluteUri };
         var ownerId = workspace.OwnerId;
         var strategy = database.Database.CreateExecutionStrategy();
         Result<CheckResponse>? created = null;
@@ -75,11 +68,13 @@ public sealed class WorkspaceCheckPolicy(
             return CheckErrors.NotFound(command.Id);
         }
 
-        var error = await ValidateAsync(command.Url, command.IntervalSeconds, cancellationToken);
-        return error is null ? await handler.HandleAsync(command, cancellationToken) : error;
+        var endpoint = ParseEndpoint(command.Url, command.IntervalSeconds);
+        return endpoint.IsFailure
+            ? endpoint.Error
+            : await handler.HandleAsync(command with { Url = endpoint.Value.AbsoluteUri }, cancellationToken);
     }
 
-    private async Task<Error?> ValidateAsync(string url, int intervalSeconds, CancellationToken cancellationToken)
+    private Result<Uri> ParseEndpoint(string address, int intervalSeconds)
     {
         if (workspace.OwnerId is not > 0)
         {
@@ -91,40 +86,26 @@ public sealed class WorkspaceCheckPolicy(
             return Error.Validation("Workspace.Interval", "Choose a check interval between one minute and one hour.");
         }
 
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+        var url = address.Trim();
+        var schemeDelimiter = url.IndexOf("://", StringComparison.Ordinal);
+        var hasScheme = schemeDelimiter >= 0 && url.AsSpan(0, schemeDelimiter).IndexOfAny('/', '?', '#') < 0;
+        if (url.Length == 0 || url[0] == '/' || url.Contains('\\') || url.Any(char.IsWhiteSpace) ||
+            !Uri.TryCreate(hasScheme ? url : $"https://{url}", UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
-            !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.HostNameType != UriHostNameType.Dns)
+            !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.HostNameType != UriHostNameType.Dns ||
+            uri.AbsoluteUri.Length > Check.UrlMaxLength)
         {
-            return Error.Validation("Workspace.Endpoint", "Enter an HTTP or HTTPS URL on a public hostname and use the standard port.");
+            return Error.Validation(
+                "Workspace.Endpoint", "Double-check the website address. Use a public HTTP or HTTPS URL on the standard port.");
         }
 
-        var host = uri.IdnHost.TrimEnd('.').ToLowerInvariant();
-        if (!host.Contains('.') || host.Length > 242)
+        var host = uri.IdnHost.TrimEnd('.');
+        if (!host.Contains('.') || host.Length > 253 || uri.IsLoopback)
         {
-            return Error.Validation("Workspace.Hostname", "Enter a publicly resolvable hostname you control.");
+            return Error.Validation("Workspace.Hostname", "Double-check the website address. Enter a public hostname such as example.com.");
         }
 
-        var recordName = $"_pulseboard.{host}";
-        var secret = configuration["AdminAuth:GitHub:ClientSecret"]!;
-        var message = FormattableString.Invariant($"pulseboard-domain-v1:{workspace.OwnerId}:{host}");
-        var token = "pulseboard=" + Convert.ToHexStringLower(
-            HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(message)));
-
-        try
-        {
-            var response = await dns.QueryAsync(recordName + ".", QueryType.TXT, cancellationToken: cancellationToken);
-            if (!response.HasError && response.Answers.TxtRecords().Any(record => string.Concat(record.Text) == token))
-            {
-                return null;
-            }
-        }
-        catch (Exception exception) when (exception is DnsResponseException or SocketException or TimeoutException)
-        {
-            return Error.Validation("Workspace.DnsUnavailable", "Could not read DNS records. Try again in a moment.");
-        }
-
-        return Error.Validation(
-            "Workspace.DomainVerification",
-            $"Add a DNS TXT record named {recordName} with the value {token}, then submit the check again.");
+        // Resolve and check the address in the worker at the point of connection.
+        return uri;
     }
 }

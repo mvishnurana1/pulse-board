@@ -100,7 +100,7 @@ The [PulseBoard sign-in page](https://pulseboard.vishnurana.online/login) links 
 
 To roll back, restore the password-based Nginx site and reload it, then recreate the private API with the baseline and public-monitor Compose files. Personal checks stay private during password-only operation.
 
-Personal workspaces support up to three checks per account, with intervals of at least one minute. The VPS has 20 personal check slots in total. To add a check, submit an HTTP or HTTPS URL you control. PulseBoard displays the DNS TXT record required to verify the hostname. Add that record and submit again. Personal checks use the verified hostname and standard HTTP or HTTPS ports, with redirects disabled.
+Personal workspaces support up to three checks per account, with intervals of at least one minute. The VPS has 20 personal check slots in total. After signing in, add a public HTTP or HTTPS address on the standard port. Addresses without a scheme use HTTPS. Personal checks block private and reserved addresses at connection time. They can follow one redirect to the same address with `www.` added and report the final status and total response time.
 
 ## Security notes
 - **SSRF:** the prober refuses private, loopback, link-local and reserved addresses at connection time,

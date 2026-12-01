@@ -121,4 +121,5 @@ public sealed class ChecksController(WorkspaceCheckPolicy? workspaceChecks = nul
         var result = await handler.HandleAsync(new ResumeCheckCommand(id), cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : ErrorResult(result.Error);
     }
+
 }

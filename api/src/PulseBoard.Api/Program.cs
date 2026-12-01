@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using DnsClient;
 using Npgsql;
 using PulseBoard.Api.Auth;
 using PulseBoard.Api.Common;
@@ -33,13 +32,6 @@ var adminAuth = AdminAuthentication.Configure(builder, publicDashboard);
 builder.Services.AddSingleton(new WorkspaceOptions(publicDashboard, adminAuth is not null));
 if (adminAuth is not null)
 {
-    builder.Services.AddSingleton<ILookupClient>(_ => new LookupClient(new LookupClientOptions
-    {
-        Timeout = TimeSpan.FromSeconds(3),
-        Retries = 0,
-        UseCache = false,
-        ContinueOnEmptyResponse = false,
-    }));
     builder.Services.AddScoped<WorkspaceCheckPolicy>();
 }
 else

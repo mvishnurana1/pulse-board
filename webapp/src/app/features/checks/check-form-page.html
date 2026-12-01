@@ -12,7 +12,7 @@
 } @else if (access.canManage()) {
   <form class="card form" [formGroup]="form" (ngSubmit)="save()" novalidate>
     @if (serverError(); as error) {
-      <div class="alert alert--danger" role="alert">{{ error }}</div>
+      <div class="alert alert--danger check-error" role="alert">{{ error }}</div>
     }
 
     <div class="field">
@@ -25,15 +25,31 @@
 
     <div class="field">
       <label for="url">URL</label>
-      <input id="url" type="url" formControlName="url" placeholder="https://example.com/health" autocomplete="off" />
-      <span class="field__hint">PulseBoard sends a GET request. Any 2xx response counts as up.</span>
-      @if (access.githubSignInEnabled()) {
-        <span class="field__hint">
-          Custom checks require DNS TXT verification. PulseBoard shows the record when you submit an unverified hostname.
-        </span>
-      }
+      <input
+        id="url"
+        type="text"
+        inputmode="url"
+        formControlName="url"
+        placeholder="example.com/health"
+        autocomplete="off"
+        spellcheck="false"
+        [attr.aria-invalid]="showError('url') || null"
+        [attr.aria-describedby]="showError('url') ? 'check-url-help check-url-error' : 'check-url-help'"
+      />
+      <span id="check-url-help" class="field__hint">
+        @if (access.githubSignInEnabled()) {
+          Use a public website address.
+        }
+        PulseBoard adds HTTPS if you leave it out. Checks count as up when the site returns a 2xx response.
+      </span>
       @if (showError('url')) {
-        <span class="field__error">Enter a full http:// or https:// address.</span>
+        <span id="check-url-error" class="field__error" role="alert">
+          @if (access.githubSignInEnabled()) {
+            Double-check the website address. Use a public domain, such as example.com/health, with HTTP or HTTPS on the standard port.
+          } @else {
+            Double-check the website address. Use HTTP or HTTPS, such as example.com/health.
+          }
+        </span>
       }
     </div>
 

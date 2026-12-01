@@ -19,12 +19,58 @@ export const INTERVAL_OPTIONS = [
 ] as const;
 
 const GITHUB_MIN_INTERVAL_SECONDS = 60;
+const WEBSITE_ADDRESS_MAX_LENGTH = 2048;
+
+function parseWebsiteAddress(value: string, requirePublicWebsite: boolean): string | null {
+  const address = value.trim();
+  const hasWebScheme = /^https?:\/\//i.test(address);
+  if (!address || /[\s\\]/u.test(address)) {
+    return null;
+  }
+
+  // A colon may introduce a port in a bare address, or an unsupported scheme.
+  if (!hasWebScheme && /^[a-z][a-z\d+.-]*:/i.test(address) && !/^[^:/?#]+:\d+(?:[/?#]|$)/.test(address)) {
+    return null;
+  }
+
+  const absolute = hasWebScheme ? address : `https://${address}`;
+  if (!/^https?:\/\/[^/?#]/i.test(absolute)) {
+    return null;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(absolute);
+  } catch {
+    return null;
+  }
+  if (url.href.length > WEBSITE_ADDRESS_MAX_LENGTH) {
+    return null;
+  }
+
+  if (requirePublicWebsite) {
+    const host = url.hostname.replace(/\.$/, '');
+    const labels = host.split('.');
+    if (
+      url.port || url.username || url.password ||
+      host.length > 253 || labels.length < 2 || /^(?:\d+\.){3}\d+$/.test(host) ||
+      labels.some((label) => label.length > 63 || !/^[a-z\d](?:[a-z\d-]*[a-z\d])?$/i.test(label))
+    ) {
+      return null;
+    }
+  } else if (!hasWebScheme && (url.username || url.password)) {
+    return null;
+  }
+
+  return url.href;
+}
 
 @Component({
   selector: 'app-check-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './check-form-page.html',
+  styleUrl: './check-form-page.scss',
 })
 export class CheckFormPage implements OnInit {
   private readonly api = inject(ChecksApi);
@@ -46,9 +92,10 @@ export class CheckFormPage implements OnInit {
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
-    url: new FormControl('https://', {
+    url: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(2048), Validators.pattern(/^https?:\/\/[^\s/$.?#].[^\s]*$/i)],
+      validators: (control) =>
+        parseWebsiteAddress(control.value, this.access.githubSignInEnabled()) ? null : { websiteAddress: true },
     }),
     intervalSeconds: new FormControl(60, { nonNullable: true, validators: [Validators.required] }),
     failureThreshold: new FormControl(3, {
@@ -90,12 +137,15 @@ export class CheckFormPage implements OnInit {
     if (!this.access.canManage() || this.saving()) {
       return;
     }
-    if (this.form.invalid) {
+    const raw = this.form.getRawValue();
+    const url = parseWebsiteAddress(raw.url, this.access.githubSignInEnabled());
+    if (this.form.invalid || url === null) {
       this.form.markAllAsTouched();
       return;
     }
 
-    const input: CheckInput = this.form.getRawValue();
+    const input: CheckInput = { ...raw, url };
+    this.form.controls.url.setValue(url);
     const id = this.id();
 
     this.saving.set(true);
@@ -104,7 +154,6 @@ export class CheckFormPage implements OnInit {
       const saved = id ? await this.store.update(id, input) : await this.store.create(input);
       await this.router.navigate(['/checks', saved.id]);
     } catch (error) {
-      // The server is the source of truth for validation; show its message as-is.
       this.serverError.set(describeError(error));
     } finally {
       this.saving.set(false);

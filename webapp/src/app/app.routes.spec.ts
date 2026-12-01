@@ -24,6 +24,7 @@ describe('Check management routes', () => {
           useValue: {
             canManage,
             isPublic: () => !canManage(),
+            githubSignInEnabled: () => false,
             loading: () => false,
             unavailable: () => false,
             resolved: Promise.resolve(),
@@ -64,6 +65,6 @@ describe('Check management routes', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/checks/new', CheckFormPage);
 
-    expect(harness.routeNativeElement?.querySelector('input[type="url"]')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('input#url[inputmode="url"]')).not.toBeNull();
   });
 });

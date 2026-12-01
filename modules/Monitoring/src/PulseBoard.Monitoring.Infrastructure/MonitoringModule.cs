@@ -51,7 +51,9 @@ public static class MonitoringModule
             .ConfigurePrimaryHttpMessageHandler(() => CreateProberHandler(allowPrivateNetworks, ownedCheck: false))
             .RemoveAllResilienceHandlers();
         builder.Services
-            .AddHttpClient<IOwnedEndpointProber, HttpEndpointProber>(ConfigureProberClient)
+            .AddHttpClient(nameof(IOwnedEndpointProber), ConfigureProberClient)
+            .AddTypedClient<IOwnedEndpointProber>((client, services) =>
+                new HttpEndpointProber(client, services.GetRequiredService<TimeProvider>(), followCanonicalWww: true))
             .ConfigurePrimaryHttpMessageHandler(() => CreateProberHandler(allowPrivateNetworks: false, ownedCheck: true))
             .RemoveAllResilienceHandlers();
 #pragma warning restore EXTEXP0001

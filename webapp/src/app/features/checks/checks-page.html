@@ -85,7 +85,13 @@
             <td><app-status-badge [status]="check.status" /></td>
             <td>
               <a class="link-strong" [routerLink]="['/checks', check.id]">{{ check.name }}</a>
-              <div class="muted small truncate">{{ check.url }}</div>
+              <a
+                class="check-url small truncate"
+                [href]="check.url"
+                [title]="check.url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >{{ check.url }}<span class="visually-hidden"> (opens in a new tab)</span></a>
               @if (access.isPublic()) {
                 <div class="muted small check-interval-small">Every {{ check.intervalSeconds | duration }}</div>
               }

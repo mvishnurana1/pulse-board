@@ -28,6 +28,7 @@ namespace PulseBoard.Api.Tests;
 public sealed class AdminAuthenticationTests
 {
     private const string PublicOrigin = "https://pulseboard.example";
+    private const string PublicEndpoint = "https://google.com/";
 
     [Fact]
     public async Task Anonymous_admin_endpoints_require_a_session()
@@ -137,7 +138,8 @@ public sealed class AdminAuthenticationTests
             await container.StartAsync();
         }
 
-        await using var factory = new AdminApiFactory(connection: suppliedConnection ?? container!.GetConnectionString());
+        await using var factory = new AdminApiFactory(
+            connection: suppliedConnection ?? container!.GetConnectionString());
         using var client = CreateClient(factory);
         var fixtures = await SeedWorkspacesAsync(factory);
         var legacyOwner = await SignInAsync(client, "legacy-owner");
@@ -149,6 +151,11 @@ public sealed class AdminAuthenticationTests
         using var ownResults = await SendAsync(client, HttpMethod.Get, $"/admin/api/checks/{fixtures.OwnedCheck}/results", newAccount);
         using var foreignResults = await SendAsync(client, HttpMethod.Get, $"/admin/api/checks/{fixtures.LegacyCheck}/results", newAccount);
         using var foreignDelete = await SendAsync(client, HttpMethod.Delete, $"/admin/api/checks/{fixtures.OwnedCheck}", legacyOwner, PublicOrigin);
+        using var ownUpdate = await SendAsync(
+            client, HttpMethod.Put, $"/admin/api/checks/{fixtures.OwnedCheck}", newAccount, PublicOrigin,
+            CheckContent("  example.org/health?next=https://example.net/  "));
+        using var ownCreate = await SendAsync(
+            client, HttpMethod.Post, "/admin/api/checks", newAccount, PublicOrigin, CheckContent("google.com"));
         using var ownIncident = await SendAsync(client, HttpMethod.Get, $"/admin/api/incidents/{fixtures.OwnedIncident}", newAccount);
         using var hiddenIncident = await SendAsync(client, HttpMethod.Get, $"/admin/api/incidents/{fixtures.LegacyIncident}", newAccount);
         using var resolve = await SendAsync(client, HttpMethod.Post, $"/admin/api/incidents/{fixtures.OwnedIncident}/resolve", legacyOwner, PublicOrigin);
@@ -157,10 +164,42 @@ public sealed class AdminAuthenticationTests
         Assert.Single((await ownResults.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray());
         Assert.Equal(HttpStatusCode.NotFound, foreignResults.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, foreignDelete.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, ownUpdate.StatusCode);
+        Assert.Equal(
+            "https://example.org/health?next=https://example.net/",
+            (await ownUpdate.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString());
+        Assert.Equal(HttpStatusCode.Created, ownCreate.StatusCode);
+        Assert.Equal(PublicEndpoint, (await ownCreate.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString());
+        Assert.Equal(new[] { "Legacy", "Owner" }, await CheckNamesAsync(client, legacyOwner));
         Assert.Equal(HttpStatusCode.OK, ownIncident.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, hiddenIncident.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, resolve.StatusCode);
     }
+
+    [Theory]
+    [InlineData("file:///example", 60, "Workspace.Endpoint")]
+    [InlineData("//example.org", 60, "Workspace.Endpoint")]
+    [InlineData("example.org/health check", 60, "Workspace.Endpoint")]
+    [InlineData("https://example.org:8443/", 60, "Workspace.Endpoint")]
+    [InlineData("https://name:password@example.org/", 60, "Workspace.Endpoint")]
+    [InlineData("http://127.0.0.1/", 60, "Workspace.Endpoint")]
+    [InlineData("http://localhost/", 60, "Workspace.Hostname")]
+    [InlineData(PublicEndpoint, 30, "Workspace.Interval")]
+    public async Task Create_rejects_unsupported_endpoints_and_intervals(string url, int intervalSeconds, string code)
+    {
+        await using var factory = new AdminApiFactory();
+        using var client = CreateClient(factory);
+        var cookie = await SignInAsync(client, "new-account");
+
+        using var invalid = await SendAsync(
+            client, HttpMethod.Post, "/admin/api/checks", cookie, PublicOrigin, CheckContent(url, intervalSeconds));
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        var problem = await invalid.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(code, problem.GetProperty("code").GetString());
+    }
+
+    private static JsonContent CheckContent(string url, int intervalSeconds = 60) =>
+        JsonContent.Create(new { name = "Public website", url, intervalSeconds, failureThreshold = 3 });
 
     private static async Task<(Guid LegacyCheck, Guid OwnedCheck, Guid LegacyIncident, Guid OwnedIncident)> SeedWorkspacesAsync(
         AdminApiFactory factory)
@@ -236,9 +275,10 @@ public sealed class AdminAuthenticationTests
         });
 
     private static async Task<HttpResponseMessage> SendAsync(
-        HttpClient client, HttpMethod method, string path, string? cookie = null, string? origin = null)
+        HttpClient client, HttpMethod method, string path, string? cookie = null, string? origin = null,
+        HttpContent? content = null)
     {
-        using var request = new HttpRequestMessage(method, path);
+        using var request = new HttpRequestMessage(method, path) { Content = content };
         if (cookie is not null)
         {
             request.Headers.Add("Cookie", cookie);
@@ -252,7 +292,8 @@ public sealed class AdminAuthenticationTests
         return await client.SendAsync(request);
     }
 
-    private sealed class AdminApiFactory(RecordingHub? hub = null, string? connection = null) : WebApplicationFactory<Program>
+    private sealed class AdminApiFactory(RecordingHub? hub = null, string? connection = null)
+        : WebApplicationFactory<Program>
     {
         public ConcurrentQueue<WorkspaceScope> WorkspaceScopes { get; } = new();
 

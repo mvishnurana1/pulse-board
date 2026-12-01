@@ -15,6 +15,12 @@ import { DurationPipe, RelativeTimePipe } from '../../shared/time.pipes';
   imports: [RouterLink, StatusBadge, Sparkline, RelativeTimePipe, DurationPipe],
   templateUrl: './checks-page.html',
   styles: `
+    .check-url {
+      width: fit-content;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
     .check-interval-small {
       display: none;
     }
